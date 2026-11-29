@@ -4,6 +4,7 @@ import 'package:warehouse_project/Pages/form_page.dart';
 import 'package:warehouse_project/Pages/home_page.dart';
 import 'package:warehouse_project/Pages/items_page.dart';
 import 'package:warehouse_project/Pages/login_page.dart';
+import 'package:warehouse_project/Pages/restock_page.dart';
 import 'package:warehouse_project/core/supabase_config.dart';
 
 class MainPage extends StatefulWidget {
@@ -14,8 +15,11 @@ class MainPage extends StatefulWidget {
 }
 
 class _MainPageState extends State<MainPage> {
-  int _selectedIndex = 0; // 0: Beranda, 1: Barang, 2: Mutasi
+  // 0: Beranda, 1: Katalog, 2: Opname/Mutasi, 3: Restock
+  int _selectedIndex = 0;
   int _refreshTick = 0;
+  String _formType = 'ADJUSTMENT'; // 'ADJUSTMENT' | 'IN' | 'OUT'
+  String _itemsSearch = '';
   String? _role;
   String _displayName = 'Admin Gudang';
 
@@ -76,7 +80,7 @@ class _MainPageState extends State<MainPage> {
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF155EEF),
+              backgroundColor: const Color(0xFF1D4ED8),
             ),
             child: const Text('Keluar'),
           ),
@@ -86,20 +90,35 @@ class _MainPageState extends State<MainPage> {
     if (ok == true) await _handleLogout();
   }
 
-  void _triggerRefresh() {
-    setState(() => _refreshTick++);
-  }
+  void _triggerRefresh() => setState(() => _refreshTick++);
 
   void _selectTab(int index) {
     if (_selectedIndex == index) return;
     setState(() => _selectedIndex = index);
   }
 
+  /// Dipanggil dari Aksi Cepat Beranda: buka layar Opname/Mutasi dengan mode tertentu.
+  void _openForm(String type) {
+    setState(() {
+      _formType = type;
+      _selectedIndex = 2;
+      _refreshTick++;
+    });
+  }
+
+  void _searchSku(String sku) {
+    setState(() {
+      _itemsSearch = sku;
+      _selectedIndex = 1;
+      _refreshTick++;
+    });
+  }
+
   void _openCategoriesSheet() {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: const Color(0xFFF4F6FA),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -133,45 +152,53 @@ class _MainPageState extends State<MainPage> {
   Widget build(BuildContext context) {
     final headerTitles = [
       'Halo, $_displayName',
-      'Master Barang',
-      'Mutasi & Opname',
+      'Katalog SKU & Stok',
+      'Stock Opname & Mutasi',
+      'Restock & Cetak Label',
     ];
     final headerSubtitles = [
       'Arasy39 WMS • Gudang Utama',
       'Arasy39 WMS • Katalog SKU Aktif',
       'Arasy39 WMS • Pencatatan Stok',
+      'Arasy39 WMS • Kalkulasi Otomatis',
     ];
 
     final pages = [
       HomePage(
         key: ValueKey('home_${_selectedIndex}_$_refreshTick'),
         isAdmin: _role == 'admin',
-        onOpenMutation: () => _selectTab(2),
+        onOpenForm: _openForm,
         onNavigateTab: _selectTab,
         onOpenCategories: _openCategoriesSheet,
+        onSearchSku: _searchSku,
       ),
       ItemsPage(
         key: ValueKey('items_${_selectedIndex}_$_refreshTick'),
         onDataChanged: _triggerRefresh,
         isAdmin: _role == 'admin',
+        initialSearch: _itemsSearch,
       ),
       FormPage(
-        key: ValueKey('form_${_selectedIndex}_$_refreshTick'),
+        key: ValueKey('form_${_selectedIndex}_${_formType}_$_refreshTick'),
         embedded: true,
+        initialType: _formType,
         onSaved: () {
           _triggerRefresh();
           _selectTab(0);
         },
       ),
+      RestockPage(
+        key: ValueKey('restock_${_selectedIndex}_$_refreshTick'),
+        embedded: true,
+      ),
     ];
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: const Color(0xFFF4F6FA),
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
-            // Header bersih
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 12, 14, 8),
               child: Row(
@@ -180,13 +207,17 @@ class _MainPageState extends State<MainPage> {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
+                      color: const Color(0xFF1D4ED8),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(
-                      Icons.inventory_2_outlined,
-                      color: Color(0xFF155EEF),
-                      size: 21,
+                    alignment: Alignment.center,
+                    child: const Text(
+                      'A39',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12.5,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -221,38 +252,57 @@ class _MainPageState extends State<MainPage> {
                       ),
                     ),
                   ),
-                  IconButton(
-                    tooltip: 'Kategori Barang',
-                    onPressed: _openCategoriesSheet,
-                    icon: const Icon(
-                      Icons.grid_view_rounded,
-                      color: Color(0xFF475569),
-                      size: 20,
+                  PopupMenuButton<String>(
+                    tooltip: 'Menu',
+                    offset: const Offset(0, 46),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: 'Muat Ulang',
-                    onPressed: _triggerRefresh,
-                    icon: const Icon(
-                      Icons.refresh_rounded,
-                      color: Color(0xFF475569),
-                      size: 20,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Keluar',
-                    onPressed: _confirmLogout,
-                    icon: const Icon(
-                      Icons.logout_rounded,
-                      color: Color(0xFFDC2626),
-                      size: 20,
+                    onSelected: (v) {
+                      switch (v) {
+                        case 'categories':
+                          _openCategoriesSheet();
+                        case 'refresh':
+                          _triggerRefresh();
+                        case 'logout':
+                          _confirmLogout();
+                      }
+                    },
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(
+                        value: 'categories',
+                        child: _MenuRow(
+                            Icons.grid_view_rounded, 'Kategori Barang'),
+                      ),
+                      PopupMenuItem(
+                        value: 'refresh',
+                        child: _MenuRow(Icons.refresh_rounded, 'Muat Ulang'),
+                      ),
+                      PopupMenuDivider(),
+                      PopupMenuItem(
+                        value: 'logout',
+                        child: _MenuRow(
+                          Icons.logout_rounded,
+                          'Keluar',
+                          color: Color(0xFFDC2626),
+                        ),
+                      ),
+                    ],
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      child: const Icon(Icons.more_horiz_rounded,
+                          size: 20, color: Color(0xFF475569)),
                     ),
                   ),
                 ],
               ),
             ),
-
-            // Transisi perpindahan halaman halus (Fade + Subtle Slide)
             Expanded(
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 260),
@@ -274,94 +324,70 @@ class _MainPageState extends State<MainPage> {
           ],
         ),
       ),
-
-      // Floating Glass/Pill Navigation Bar dengan Indikator Meluncur & Expandable Label
       bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 4, 18, 14),
-          child: Row(
-            children: [
-              Expanded(
-                child: Container(
-                  height: 58,
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF0F172A).withValues(alpha: 0.06),
-                        blurRadius: 18,
-                        offset: const Offset(0, 6),
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
+          child: Container(
+            height: 58,
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.06),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Stack(
+              children: [
+                AnimatedAlign(
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeOutBack,
+                  alignment: Alignment(-1 + 2 * _selectedIndex / 3, 0),
+                  child: FractionallySizedBox(
+                    widthFactor: 1 / 4,
+                    heightFactor: 1,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEFF6FF),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: const Color(0xFFBFDBFE)),
                       ),
-                    ],
-                  ),
-                  child: Stack(
-                    children: [
-                      // Latar kapsul biru lembut yang meluncur mulus antar tab
-                      AnimatedAlign(
-                        duration: const Duration(milliseconds: 300),
-                        curve: Curves.easeOutBack,
-                        alignment: _selectedIndex == 0
-                            ? Alignment.centerLeft
-                            : _selectedIndex == 1
-                                ? Alignment.center
-                                : Alignment.centerRight,
-                        child: FractionallySizedBox(
-                          widthFactor: 1 / 3,
-                          heightFactor: 1,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFEFF6FF),
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(
-                                color: const Color(0xFFBFDBFE),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _AnimatedNavItem(
-                              outlinedIcon: Icons.home_outlined,
-                              filledIcon: Icons.home_rounded,
-                              label: 'Beranda',
-                              selected: _selectedIndex == 0,
-                              onTap: () => _selectTab(0),
-                            ),
-                          ),
-                          Expanded(
-                            child: _AnimatedNavItem(
-                              outlinedIcon: Icons.inventory_2_outlined,
-                              filledIcon: Icons.inventory_2_rounded,
-                              label: 'Barang',
-                              selected: _selectedIndex == 1,
-                              onTap: () => _selectTab(1),
-                            ),
-                          ),
-                          Expanded(
-                            child: _AnimatedNavItem(
-                              outlinedIcon: Icons.swap_horiz_rounded,
-                              filledIcon: Icons.swap_horiz_rounded,
-                              label: 'Mutasi',
-                              selected: _selectedIndex == 2,
-                              onTap: () => _selectTab(2),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              // Tombol (+) Aksi Cepat Biru dengan animasi rotasi saat tab Mutasi aktif
-            ],
+                Row(
+                  children: [
+                    _navItem(
+                        Icons.home_outlined, Icons.home_rounded, 'Beranda', 0),
+                    _navItem(Icons.inventory_2_outlined,
+                        Icons.inventory_2_rounded, 'Katalog', 1),
+                    _navItem(Icons.fact_check_outlined, Icons.fact_check,
+                        'Opname', 2),
+                    _navItem(Icons.local_shipping_outlined,
+                        Icons.local_shipping, 'Restock', 3),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _navItem(IconData outlined, IconData filled, String label, int i) {
+    return Expanded(
+      child: _AnimatedNavItem(
+        outlinedIcon: outlined,
+        filledIcon: filled,
+        label: label,
+        selected: _selectedIndex == i,
+        onTap: () => _selectTab(i),
       ),
     );
   }
@@ -384,8 +410,8 @@ class _AnimatedNavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final activeColor = const Color(0xFF155EEF);
-    final inactiveColor = const Color(0xFF64748B);
+    const activeColor = Color(0xFF1D4ED8);
+    const inactiveColor = Color(0xFF64748B);
 
     return GestureDetector(
       onTap: onTap,
@@ -410,14 +436,14 @@ class _AnimatedNavItem extends StatelessWidget {
               curve: Curves.easeOutCubic,
               child: selected
                   ? Padding(
-                      padding: const EdgeInsets.only(left: 6),
+                      padding: const EdgeInsets.only(left: 5),
                       child: Text(
                         label,
                         maxLines: 1,
                         overflow: TextOverflow.fade,
                         softWrap: false,
-                        style: TextStyle(
-                          fontSize: 12,
+                        style: const TextStyle(
+                          fontSize: 11.5,
                           fontWeight: FontWeight.w700,
                           color: activeColor,
                         ),
@@ -428,6 +454,27 @@ class _AnimatedNavItem extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _MenuRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  const _MenuRow(this.icon, this.label, {this.color = const Color(0xFF0F172A)});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: 19, color: color),
+        const SizedBox(width: 12),
+        Text(label,
+            style: TextStyle(
+                fontSize: 13.5, fontWeight: FontWeight.w600, color: color)),
+      ],
     );
   }
 }
