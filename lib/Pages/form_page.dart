@@ -431,10 +431,9 @@ class _FormPageState extends State<FormPage> {
     if (inputVal == null) return;
 
     if (_isAdjust) {
-      final diff = inputVal - item.currentStock;
-      final defaultNote = diff == 0
-          ? 'Opname fisik: Sesuai (${item.currentStock} ${item.unit})'
-          : 'Opname fisik: ${item.currentStock} -> $inputVal ${item.unit}';
+      final diff = opnameDiff(item.currentStock, inputVal);
+      final defaultNote =
+          opnameDefaultNote(item.currentStock, inputVal, item.unit);
 
       setState(() => _isSubmitting = true);
       try {

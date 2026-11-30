@@ -91,3 +91,15 @@ String buildWhatsAppOrder({
   if (total > 0) buf.writeln('Total: ${formatRupiah(total)}');
   return buf.toString().trimRight();
 }
+
+/// Selisih opname: hitungan fisik dikurangi stok sistem (boleh 0 / negatif).
+int opnameDiff(int systemStock, int physicalCount) =>
+    physicalCount - systemStock;
+
+/// Catatan default ledger untuk Stock Opname.
+/// Selisih 0 dicatat sebagai "Sesuai" supaya tetap menjadi bukti audit.
+String opnameDefaultNote(int systemStock, int physicalCount, String unit) {
+  return opnameDiff(systemStock, physicalCount) == 0
+      ? 'Opname fisik: Sesuai ($systemStock $unit)'
+      : 'Opname fisik: $systemStock -> $physicalCount $unit';
+}

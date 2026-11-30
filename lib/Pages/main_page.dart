@@ -5,8 +5,9 @@ import 'package:warehouse_project/Pages/home_page.dart';
 import 'package:warehouse_project/Pages/items_page.dart';
 import 'package:warehouse_project/Pages/login_page.dart';
 import 'package:warehouse_project/Pages/restock_page.dart';
-import 'package:warehouse_project/core/supabase_config.dart';
 import 'package:warehouse_project/core/auth_role.dart';
+import 'package:warehouse_project/core/supabase_config.dart';
+import 'package:warehouse_project/widgets/floating_dock.dart';
 import 'package:warehouse_project/widgets/staff_management_sheet.dart';
 
 class MainPage extends StatefulWidget {
@@ -109,6 +110,88 @@ class _MainPageState extends State<MainPage> {
     });
   }
 
+  /// Tombol tengah (+) pada Floating Dock: pilih cepat Mutasi Keluar, Masuk, atau Opname.
+  void _openQuickActionSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFCBD5E1),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Pencatatan Cepat',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0F172A),
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Pilih jenis mutasi stok yang ingin dicatat',
+                style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+              ),
+              const SizedBox(height: 14),
+              _QuickSheetTile(
+                icon: Icons.north_east_rounded,
+                iconBg: const Color(0xFFFEF3C7),
+                iconColor: const Color(0xFFD97706),
+                title: 'Barang Keluar (OUT)',
+                subtitle: 'Penjualan marketplace, barang rusak, atau hilang',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _openForm('OUT');
+                },
+              ),
+              const SizedBox(height: 8),
+              _QuickSheetTile(
+                icon: Icons.south_west_rounded,
+                iconBg: const Color(0xFFECFDF5),
+                iconColor: const Color(0xFF059669),
+                title: 'Barang Masuk (IN)',
+                subtitle: 'Restock pembelian supplier atau retur pembeli',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _openForm('IN');
+                },
+              ),
+              const SizedBox(height: 8),
+              _QuickSheetTile(
+                icon: Icons.fact_check_outlined,
+                iconBg: const Color(0xFFEFF6FF),
+                iconColor: const Color(0xFF1D4ED8),
+                title: 'Stock Opname Fisik',
+                subtitle: 'Hitung fisik rak dan verifikasi selisih stok',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _openForm('ADJUSTMENT');
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   void _searchSku(String sku) {
     setState(() {
       _itemsSearch = sku;
@@ -184,6 +267,7 @@ class _MainPageState extends State<MainPage> {
       FormPage(
         key: ValueKey('form_${_selectedIndex}_${_formType}_$_refreshTick'),
         embedded: true,
+        isAdmin: _isAdmin,
         initialType: _formType,
         onSaved: () {
           _triggerRefresh();
@@ -369,134 +453,67 @@ class _MainPageState extends State<MainPage> {
           ],
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
-          child: Container(
-            height: 58,
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF0F172A).withValues(alpha: 0.06),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: Stack(
-              children: [
-                AnimatedAlign(
-                  duration: const Duration(milliseconds: 300),
-                  curve: Curves.easeOutBack,
-                  alignment: Alignment(-1 + 2 * _selectedIndex / 3, 0),
-                  child: FractionallySizedBox(
-                    widthFactor: 1 / 4,
-                    heightFactor: 1,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEFF6FF),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: const Color(0xFFBFDBFE)),
-                      ),
-                    ),
-                  ),
-                ),
-                Row(
-                  children: [
-                    _navItem(
-                        Icons.home_outlined, Icons.home_rounded, 'Beranda', 0),
-                    _navItem(Icons.inventory_2_outlined,
-                        Icons.inventory_2_rounded, 'Katalog', 1),
-                    _navItem(Icons.fact_check_outlined, Icons.fact_check,
-                        'Opname', 2),
-                    _navItem(Icons.local_shipping_outlined,
-                        Icons.local_shipping, 'Restock', 3),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _navItem(IconData outlined, IconData filled, String label, int i) {
-    return Expanded(
-      child: _AnimatedNavItem(
-        outlinedIcon: outlined,
-        filledIcon: filled,
-        label: label,
-        selected: _selectedIndex == i,
-        onTap: () => _selectTab(i),
+      bottomNavigationBar: FloatingDock(
+        selectedIndex: _selectedIndex,
+        onTabSelected: _selectTab,
+        onQuickAdd: _openQuickActionSheet,
       ),
     );
   }
 }
 
-class _AnimatedNavItem extends StatelessWidget {
-  final IconData outlinedIcon;
-  final IconData filledIcon;
-  final String label;
-  final bool selected;
+class _QuickSheetTile extends StatelessWidget {
+  final IconData icon;
+  final Color iconBg;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
   final VoidCallback onTap;
 
-  const _AnimatedNavItem({
-    required this.outlinedIcon,
-    required this.filledIcon,
-    required this.label,
-    required this.selected,
+  const _QuickSheetTile({
+    required this.icon,
+    required this.iconBg,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    const activeColor = Color(0xFF1D4ED8);
-    const inactiveColor = Color(0xFF64748B);
-
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Center(
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AnimatedScale(
-              scale: selected ? 1.08 : 1.0,
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutBack,
-              child: Icon(
-                selected ? filledIcon : outlinedIcon,
-                size: 20,
-                color: selected ? activeColor : inactiveColor,
-              ),
-            ),
-            AnimatedSize(
-              duration: const Duration(milliseconds: 240),
-              curve: Curves.easeOutCubic,
-              child: selected
-                  ? Padding(
-                      padding: const EdgeInsets.only(left: 5),
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.fade,
-                        softWrap: false,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color: activeColor,
-                        ),
-                      ),
-                    )
-                  : const SizedBox.shrink(),
-            ),
-          ],
+    return Material(
+      color: const Color(0xFFF8FAFC),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: Color(0xFFE2E8F0)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        onTap: onTap,
+        leading: Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: iconBg,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, color: iconColor, size: 22),
+        ),
+        title: Text(
+          title,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF0F172A),
+          ),
+        ),
+        subtitle: Text(
+          subtitle,
+          style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+        ),
+        trailing: const Icon(
+          Icons.chevron_right_rounded,
+          color: Color(0xFF94A3B8),
         ),
       ),
     );
@@ -516,9 +533,14 @@ class _MenuRow extends StatelessWidget {
       children: [
         Icon(icon, size: 19, color: color),
         const SizedBox(width: 12),
-        Text(label,
-            style: TextStyle(
-                fontSize: 13.5, fontWeight: FontWeight.w600, color: color)),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
+            color: color,
+          ),
+        ),
       ],
     );
   }

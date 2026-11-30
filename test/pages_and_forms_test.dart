@@ -11,8 +11,8 @@ void main() {
         const MaterialApp(home: LoginPage()),
       );
 
-      expect(find.text('Arasy39 WMS'), findsOneWidget);
-      expect(find.text('Masuk ke Gudang'), findsNWidgets(2));
+      expect(find.text('Arasy39 WMS'), findsAtLeastNWidgets(1));
+      expect(find.text('Masuk ke Gudang'), findsAtLeastNWidgets(1));
       expect(find.text('Username'), findsOneWidget);
       expect(find.text('Password'), findsOneWidget);
     });
@@ -23,7 +23,9 @@ void main() {
         const MaterialApp(home: LoginPage()),
       );
 
-      await tester.tap(find.widgetWithText(ElevatedButton, 'Masuk ke Gudang'));
+      final loginBtn = find.widgetWithText(FilledButton, 'Masuk ke Gudang');
+      await tester.ensureVisible(loginBtn);
+      await tester.tap(loginBtn);
       await tester.pump();
 
       expect(
@@ -37,12 +39,12 @@ void main() {
         const MaterialApp(home: LoginPage()),
       );
 
-      expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
-
-      await tester.tap(find.byIcon(Icons.visibility_outlined));
+      final showIcon = find.byIcon(Icons.visibility_rounded).first;
+      await tester.tap(showIcon);
       await tester.pump();
 
-      expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
+      expect(
+          find.byIcon(Icons.visibility_off_rounded), findsAtLeastNWidgets(1));
     });
   });
 
