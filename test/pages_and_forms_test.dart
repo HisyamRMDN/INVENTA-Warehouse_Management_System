@@ -6,12 +6,20 @@ import 'package:warehouse_project/widgets/item_form_dialog.dart';
 
 void main() {
   group('LoginPage UI & Validasi', () {
-    testWidgets('Merender elemen utama layar Masuk ke Gudang', (tester) async {
+    Future<void> openLoginForm(WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(home: LoginPage()),
       );
+      expect(find.text('ARASY39 WMS'), findsAtLeastNWidgets(1));
+      final nextBtn = find.widgetWithText(ElevatedButton, 'Lanjut ke Masuk');
+      await tester.ensureVisible(nextBtn);
+      await tester.tap(nextBtn);
+      await tester.pumpAndSettle();
+    }
 
-      expect(find.text('Arasy39 WMS'), findsAtLeastNWidgets(1));
+    testWidgets('Merender elemen utama layar Masuk ke Gudang', (tester) async {
+      await openLoginForm(tester);
+
       expect(find.text('Masuk ke Gudang'), findsAtLeastNWidgets(1));
       expect(find.text('Username'), findsOneWidget);
       expect(find.text('Password'), findsOneWidget);
@@ -19,11 +27,9 @@ void main() {
 
     testWidgets('Menampilkan peringatan jika login ditekan saat kosong',
         (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: LoginPage()),
-      );
+      await openLoginForm(tester);
 
-      final loginBtn = find.widgetWithText(FilledButton, 'Masuk ke Gudang');
+      final loginBtn = find.widgetWithText(ElevatedButton, 'Masuk ke Gudang');
       await tester.ensureVisible(loginBtn);
       await tester.tap(loginBtn);
       await tester.pump();
@@ -35,16 +41,14 @@ void main() {
     });
 
     testWidgets('Toggle visibilitas password berfungsi', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: LoginPage()),
-      );
+      await openLoginForm(tester);
 
-      final showIcon = find.byIcon(Icons.visibility_rounded).first;
+      final showIcon = find.byIcon(Icons.visibility_outlined).first;
       await tester.tap(showIcon);
       await tester.pump();
 
       expect(
-          find.byIcon(Icons.visibility_off_rounded), findsAtLeastNWidgets(1));
+          find.byIcon(Icons.visibility_off_outlined), findsAtLeastNWidgets(1));
     });
   });
 

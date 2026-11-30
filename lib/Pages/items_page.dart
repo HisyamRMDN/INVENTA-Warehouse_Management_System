@@ -596,7 +596,7 @@ class _ItemsPageState extends State<ItemsPage> {
                       },
                       child: ListView.builder(
                         controller: _scrollCtrl,
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 104),
                         itemCount: _items.length + (_hasMore ? 1 : 0),
                         itemBuilder: (context, index) {
                           if (index == _items.length) {

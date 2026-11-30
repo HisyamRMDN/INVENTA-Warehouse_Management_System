@@ -295,7 +295,7 @@ class _HistoryPageState extends State<HistoryPage> {
                         onRefresh: () => _fetchHistory(reset: true),
                         child: ListView.builder(
                           controller: _scrollCtrl,
-                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 104),
                           itemCount: _transactions.length + (_hasMore ? 1 : 0),
                           itemBuilder: (context, index) {
                             if (index == _transactions.length) {
@@ -384,65 +384,55 @@ class _HistoryPageState extends State<HistoryPage> {
                                         const SizedBox(height: 3),
                                         Text(
                                           '${tx.itemSku} • ${_formatDateTime(tx.transactionDate)}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
                                           style: const TextStyle(
                                             fontSize: 11.5,
                                             color: Color(0xFF64748B),
                                           ),
                                         ),
-                                        if (tx.channel != null ||
-                                            (tx.refNo != null &&
-                                                tx.refNo!.isNotEmpty)) ...[
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            [
-                                              if (tx.channel != null)
-                                                _channelLabel(tx.channel!),
-                                              if (tx.refNo != null &&
-                                                  tx.refNo!.isNotEmpty)
-                                                'Ref: ${tx.refNo}',
-                                            ].join(' • '),
-                                            style: const TextStyle(
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.w600,
-                                              color: Color(0xFF475569),
-                                            ),
-                                          ),
-                                        ],
                                         if (tx.notes != null &&
                                             tx.notes!.isNotEmpty) ...[
-                                          const SizedBox(height: 3),
+                                          const SizedBox(height: 4),
                                           Text(
                                             tx.notes!,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(
                                               fontSize: 11.5,
                                               color: Color(0xFF64748B),
                                             ),
                                           ),
                                         ],
-                                        if (tx.operatorName != null &&
-                                            tx.operatorName!.isNotEmpty) ...[
-                                          const SizedBox(height: 5),
-                                          Row(
+                                        if (tx.channel != null ||
+                                            (tx.refNo != null &&
+                                                tx.refNo!.isNotEmpty) ||
+                                            (tx.operatorName != null &&
+                                                tx.operatorName!
+                                                    .isNotEmpty)) ...[
+                                          const SizedBox(height: 6),
+                                          Wrap(
+                                            spacing: 8,
+                                            runSpacing: 4,
+                                            crossAxisAlignment:
+                                                WrapCrossAlignment.center,
                                             children: [
-                                              const Icon(
-                                                Icons.person_outline_rounded,
-                                                size: 13,
-                                                color: Color(0xFF64748B),
-                                              ),
-                                              const SizedBox(width: 4),
-                                              Expanded(
-                                                child: Text(
-                                                  'Dicatat oleh: ${tx.operatorName}',
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: const TextStyle(
-                                                    fontSize: 11.5,
-                                                    fontWeight: FontWeight.w600,
-                                                    color: Color(0xFF475569),
-                                                  ),
+                                              if (tx.channel != null)
+                                                _buildMetaChip(
+                                                  _channelLabel(tx.channel!),
                                                 ),
-                                              ),
+                                              if (tx.refNo != null &&
+                                                  tx.refNo!.isNotEmpty)
+                                                _buildMetaChip(
+                                                  'Ref: ${tx.refNo}',
+                                                ),
+                                              if (tx.operatorName != null &&
+                                                  tx.operatorName!.isNotEmpty)
+                                                _buildMetaChip(
+                                                  tx.operatorName!,
+                                                  icon: Icons
+                                                      .person_outline_rounded,
+                                                ),
                                             ],
                                           ),
                                         ],
@@ -474,6 +464,37 @@ class _HistoryPageState extends State<HistoryPage> {
                           },
                         ),
                       ),
+          ),
+        ],
+      ),
+    );
+  }
+  Widget _buildMetaChip(String label, {IconData? icon}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 12, color: const Color(0xFF64748B)),
+            const SizedBox(width: 4),
+          ],
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF475569),
+              ),
+            ),
           ),
         ],
       ),

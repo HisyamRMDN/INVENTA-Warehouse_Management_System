@@ -163,7 +163,7 @@ class _RestockPageState extends State<RestockPage> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 104),
         children: [
           // Ringkasan Pembelian
           Container(
@@ -633,7 +633,7 @@ class _RestockPageState extends State<RestockPage> {
                       style: TextStyle(color: Color(0xFF64748B))),
                 )
               : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 2, 16, 28),
+                  padding: const EdgeInsets.fromLTRB(16, 2, 16, 104),
                   itemCount: list.length,
                   itemBuilder: (_, i) {
                     final it = list[i];

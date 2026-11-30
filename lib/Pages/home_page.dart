@@ -200,7 +200,7 @@ class _HomePageState extends State<HomePage> {
     return RefreshIndicator(
       onRefresh: _loadDashboardData,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 28),
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 104),
         children: [
           // Pencarian cepat + tombol Pindai
           _SearchLaunchBar(

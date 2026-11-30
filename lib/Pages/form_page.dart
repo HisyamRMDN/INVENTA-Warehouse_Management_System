@@ -335,7 +335,7 @@ class _FormPageState extends State<FormPage> {
                         )
                       : ListView.separated(
                           controller: scrollCtrl,
-                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 104),
                           itemCount: filtered.length,
                           separatorBuilder: (_, __) =>
                               const SizedBox(height: 8),
@@ -616,7 +616,7 @@ class _FormPageState extends State<FormPage> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 600),
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 104),
                 children: [
                   _SegmentBar(
                     labels: const ['Stock Opname', 'Mutasi In / Out'],

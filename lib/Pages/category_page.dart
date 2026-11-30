@@ -206,7 +206,7 @@ class _CategoryPageState extends State<CategoryPage> {
                   : RefreshIndicator(
                       onRefresh: _loadCategories,
                       child: GridView.builder(
-                        padding: const EdgeInsets.fromLTRB(16, 2, 16, 32),
+                        padding: const EdgeInsets.fromLTRB(16, 2, 16, 104),
                         gridDelegate:
                             const SliverGridDelegateWithMaxCrossAxisExtent(
                           maxCrossAxisExtent: 260,
