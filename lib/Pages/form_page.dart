@@ -7,6 +7,8 @@ import 'package:warehouse_project/core/supabase_config.dart';
 import 'package:warehouse_project/models/wms_models.dart';
 import 'package:warehouse_project/widgets/barcode_scanner_sheet.dart';
 import 'package:warehouse_project/widgets/wms_ui_components.dart';
+import 'package:warehouse_project/services/offline_queue_service.dart';
+import 'package:warehouse_project/theme/app_tokens.dart';
 
 class FormPage extends StatefulWidget {
   final bool embedded;
@@ -71,6 +73,9 @@ class _FormPageState extends State<FormPage> {
 
   bool _isLoadingItems = true;
   bool _isSubmitting = false;
+  int _pendingOfflineCount = 0;
+  bool _isSyncingOffline = false;
+  final List<PendingStockTx> _batchQueue = [];
 
   bool get _isAdjust => _transactionType == 'ADJUSTMENT';
   bool get _isPack =>
@@ -88,6 +93,7 @@ class _FormPageState extends State<FormPage> {
   @override
   void initState() {
     super.initState();
+    _refreshOfflineCount();
     _transactionType = widget.initialType;
     if (_transactionType == 'IN' || _transactionType == 'OUT') {
       _lastMutasiType = _transactionType;
@@ -415,6 +421,122 @@ class _FormPageState extends State<FormPage> {
     }
   }
 
+  Future<void> _refreshOfflineCount() async {
+    final cnt = await OfflineQueueService.count();
+    if (mounted) setState(() => _pendingOfflineCount = cnt);
+  }
+
+  Future<void> _syncOfflineQueue() async {
+    if (_isSyncingOffline) return;
+    setState(() => _isSyncingOffline = true);
+    try {
+      final synced = await OfflineQueueService.syncAll((tx) async {
+        await supabase.from('stock_transactions').insert({
+          'item_id': tx.itemId,
+          'type': tx.type,
+          'input_unit': tx.inputUnit,
+          'input_qty': tx.inputQty,
+          'quantity': tx.quantity,
+          'channel': tx.channel,
+          'ref_no': tx.refNo,
+          'notes': tx.notes,
+          'created_by': supabase.auth.currentUser?.id,
+        });
+      });
+      await _refreshOfflineCount();
+      if (!mounted) return;
+      if (synced > 0) {
+        _finishSuccess('$synced transaksi offline berhasil disinkronkan');
+      } else {
+        _showError('Gagal menyinkronkan: koneksi masih bermasalah');
+      }
+    } finally {
+      if (mounted) setState(() => _isSyncingOffline = false);
+    }
+  }
+
+  void _addToBatch() {
+    final item = _selectedItem;
+    if (item == null) return;
+    final rawText = _qtyController.text.trim();
+    final inputVal = int.tryParse(rawText);
+    if (rawText.isEmpty || inputVal == null) {
+      _showError(_isAdjust
+          ? 'Masukkan jumlah stok fisik aktual'
+          : 'Jumlah barang wajib diisi');
+      return;
+    }
+    if (!_isAdjust && inputVal <= 0) {
+      _showError('Jumlah barang harus lebih dari 0');
+      return;
+    }
+
+    final qtyPcs = _isAdjust
+        ? opnameDiff(item.currentStock, inputVal)
+        : inputVal * _packQty;
+
+    setState(() {
+      _batchQueue.add(
+        PendingStockTx(
+          id: DateTime.now().microsecondsSinceEpoch.toString(),
+          itemId: item.id,
+          itemName: item.name,
+          itemSku: item.sku,
+          type: _transactionType,
+          quantity: qtyPcs,
+          inputUnit: _isAdjust ? 'pcs' : (_isPack ? 'pack' : 'pcs'),
+          inputQty: _isAdjust ? qtyPcs : inputVal,
+          channel: _isSale ? _channel : null,
+          refNo: _refController.text.trim().isEmpty
+              ? null
+              : _refController.text.trim(),
+          notes: _notesController.text.trim().isEmpty && _isAdjust
+              ? opnameDefaultNote(item.currentStock, inputVal, item.unit)
+              : _notesController.text.trim(),
+          createdAt: DateTime.now(),
+        ),
+      );
+      _qtyController.clear();
+    });
+  }
+
+  Future<void> _submitBatch() async {
+    if (_batchQueue.isEmpty || _isSubmitting) return;
+    setState(() => _isSubmitting = true);
+    int saved = 0;
+    try {
+      for (final tx in List<PendingStockTx>.from(_batchQueue)) {
+        try {
+          await supabase.from('stock_transactions').insert({
+            'item_id': tx.itemId,
+            'type': tx.type,
+            'input_unit': tx.inputUnit,
+            'input_qty': tx.inputQty,
+            'quantity': tx.quantity,
+            'channel': tx.channel,
+            'ref_no': tx.refNo,
+            'notes': tx.notes,
+            'created_by': supabase.auth.currentUser?.id,
+          });
+          saved++;
+          _batchQueue.removeWhere((e) => e.id == tx.id);
+        } catch (_) {
+          await OfflineQueueService.enqueue(tx);
+          _batchQueue.removeWhere((e) => e.id == tx.id);
+        }
+      }
+      await _refreshOfflineCount();
+      if (!mounted) return;
+      _finishSuccess(
+        saved > 0
+            ? '$saved item batch disimpan'
+            : 'Batch disimpan ke antrean offline',
+      );
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
   Future<void> _submitTransaction() async {
     final item = _selectedItem;
     if (item == null) return;
@@ -462,8 +584,27 @@ class _FormPageState extends State<FormPage> {
         if (!mounted) return;
         _showError('Ditolak server: ${e.message}');
       } catch (e) {
+        await OfflineQueueService.enqueue(
+          PendingStockTx(
+            id: DateTime.now().microsecondsSinceEpoch.toString(),
+            itemId: item.id,
+            itemName: item.name,
+            itemSku: item.sku,
+            type: 'ADJUSTMENT',
+            quantity: diff,
+            inputUnit: 'pcs',
+            inputQty: diff,
+            refNo: _refController.text.trim().isEmpty
+                ? null
+                : _refController.text.trim(),
+            notes: _notesController.text.trim().isEmpty
+                ? defaultNote
+                : 'Opname: ${_notesController.text.trim()}',
+            createdAt: DateTime.now(),
+          ),
+        );
         if (!mounted) return;
-        _showError('Gagal menyimpan opname: $e');
+        _finishSuccess('Koneksi terputus. Opname disimpan ke antrean offline.');
       } finally {
         if (mounted) setState(() => _isSubmitting = false);
       }
@@ -517,8 +658,26 @@ class _FormPageState extends State<FormPage> {
       if (!mounted) return;
       _showError('Ditolak server: ${e.message}');
     } catch (e) {
+      await OfflineQueueService.enqueue(
+        PendingStockTx(
+          id: DateTime.now().microsecondsSinceEpoch.toString(),
+          itemId: item.id,
+          itemName: item.name,
+          itemSku: item.sku,
+          type: _transactionType,
+          quantity: qtyPcs,
+          inputUnit: _isPack ? 'pack' : 'pcs',
+          inputQty: inputVal,
+          channel: _isSale ? _channel : null,
+          refNo: _refController.text.trim().isEmpty
+              ? null
+              : _refController.text.trim(),
+          notes: _notesController.text.trim(),
+          createdAt: DateTime.now(),
+        ),
+      );
       if (!mounted) return;
-      _showError('Gagal menyimpan mutasi: $e');
+      _finishSuccess('Koneksi terputus. Mutasi disimpan ke antrean offline.');
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -618,6 +777,132 @@ class _FormPageState extends State<FormPage> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 104),
                 children: [
+                  if (_pendingOfflineCount > 0) ...[
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTokens.warningBg,
+                        borderRadius:
+                            BorderRadius.circular(AppTokens.cardRadius),
+                        border: Border.all(color: const Color(0xFFFDE68A)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.cloud_off_rounded,
+                            size: 18,
+                            color: AppTokens.warning,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              '$_pendingOfflineCount transaksi menunggu sinkronisasi',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppTokens.warning,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed:
+                                _isSyncingOffline ? null : _syncOfflineQueue,
+                            child: Text(
+                              _isSyncingOffline
+                                  ? 'Menyinkron...'
+                                  : 'Sinkronkan',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (_batchQueue.isNotEmpty) ...[
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.all(12),
+                      decoration: AppTokens.cardDecoration(
+                        borderColor: AppTokens.primary.withValues(alpha: 0.35),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.playlist_add_check_rounded,
+                                size: 18,
+                                color: AppTokens.primary,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Antrean Batch (${_batchQueue.length} item)',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTokens.textPrimary,
+                                  ),
+                                ),
+                              ),
+                              FilledButton(
+                                onPressed: _isSubmitting ? null : _submitBatch,
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: AppTokens.primary,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 6,
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Simpan Semua',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          ..._batchQueue.map(
+                            (tx) => Padding(
+                              padding: const EdgeInsets.only(bottom: 4),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      '${tx.itemName} (${tx.type}: ${tx.quantity} pcs)',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTokens.cardSecondary,
+                                    ),
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(
+                                      Icons.close_rounded,
+                                      size: 16,
+                                    ),
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(),
+                                    onPressed: () => setState(() {
+                                      _batchQueue
+                                          .removeWhere((e) => e.id == tx.id);
+                                    }),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   _SegmentBar(
                     labels: const ['Stock Opname', 'Mutasi In / Out'],
                     selectedIndex: _isAdjust ? 0 : 1,
@@ -1081,6 +1366,12 @@ class _FormPageState extends State<FormPage> {
                       ),
                     ),
                     const SizedBox(width: 12),
+                    IconButton.outlined(
+                      tooltip: 'Tambah ke Batch',
+                      onPressed: canSubmit ? _addToBatch : null,
+                      icon: const Icon(Icons.playlist_add_rounded),
+                    ),
+                    const SizedBox(width: 8),
                     SizedBox(
                       height: 50,
                       child: FilledButton.icon(
