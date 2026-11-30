@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:warehouse_project/core/supabase_config.dart';
 import 'package:warehouse_project/models/wms_models.dart';
 import 'package:warehouse_project/widgets/wms_ui_components.dart';
+import 'package:warehouse_project/theme/app_tokens.dart';
 import 'package:flutter/services.dart';
 
 class HistoryPage extends StatefulWidget {
@@ -324,15 +325,15 @@ class _HistoryPageState extends State<HistoryPage> {
                             final isInbound = delta > 0;
 
                             final Color badgeBg = isOpname
-                                ? const Color(0xFFEFF6FF)
+                                ? AppTokens.primaryBg
                                 : isInbound
-                                    ? const Color(0xFFECFDF5)
-                                    : const Color(0xFFFEF3C7);
+                                    ? AppTokens.positiveBg
+                                    : AppTokens.warningBg;
                             final Color badgeFg = isOpname
-                                ? const Color(0xFF155EEF)
+                                ? AppTokens.primary
                                 : isInbound
-                                    ? const Color(0xFF059669)
-                                    : const Color(0xFFB45309);
+                                    ? AppTokens.positive
+                                    : AppTokens.warning;
                             final IconData iconData = isOpname
                                 ? Icons.tune_rounded
                                 : isInbound
@@ -342,13 +343,7 @@ class _HistoryPageState extends State<HistoryPage> {
                             return Container(
                               margin: const EdgeInsets.only(bottom: 10),
                               padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                  color: const Color(0xFFE8EEF5),
-                                ),
-                              ),
+                              decoration: AppTokens.cardDecoration(),
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -357,7 +352,9 @@ class _HistoryPageState extends State<HistoryPage> {
                                     height: 40,
                                     decoration: BoxDecoration(
                                       color: badgeBg,
-                                      borderRadius: BorderRadius.circular(12),
+                                      borderRadius: BorderRadius.circular(
+                                        AppTokens.iconBoxRadius,
+                                      ),
                                     ),
                                     child: Icon(
                                       iconData,
@@ -375,21 +372,14 @@ class _HistoryPageState extends State<HistoryPage> {
                                           tx.itemName,
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                            fontSize: 13.5,
-                                            color: Color(0xFF0F172A),
-                                          ),
+                                          style: AppTokens.cardTitle,
                                         ),
                                         const SizedBox(height: 3),
                                         Text(
                                           '${tx.itemSku} • ${_formatDateTime(tx.transactionDate)}',
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontSize: 11.5,
-                                            color: Color(0xFF64748B),
-                                          ),
+                                          style: AppTokens.cardSecondary,
                                         ),
                                         if (tx.notes != null &&
                                             tx.notes!.isNotEmpty) ...[
