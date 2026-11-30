@@ -56,14 +56,15 @@ class _HistoryPageState extends State<HistoryPage> {
     if (_transactions.isEmpty) return;
     final buf = StringBuffer()
       ..writeln(
-          'Tanggal,SKU,Nama Barang,Jenis,Jumlah,Satuan,Channel,Ref,Catatan');
+          'Tanggal,SKU,Nama Barang,Jenis,Jumlah,Satuan,Channel,Ref,Operator,Catatan');
 
     for (final tx in _transactions) {
       final delta = tx.type == 'OUT' ? -tx.quantity : tx.quantity;
       final safeName = '"${tx.itemName.replaceAll('"', '""')}"';
+      final safeOp = '"${(tx.operatorName ?? '').replaceAll('"', '""')}"';
       final safeNotes = '"${(tx.notes ?? '').replaceAll('"', '""')}"';
       buf.writeln(
-        '${_formatDateTime(tx.transactionDate)},${tx.itemSku},$safeName,${tx.type},$delta,${tx.itemUnit},${tx.channel ?? ''},${tx.refNo ?? ''},$safeNotes',
+        '${_formatDateTime(tx.transactionDate)},${tx.itemSku},$safeName,${tx.type},$delta,${tx.itemUnit},${tx.channel ?? ''},${tx.refNo ?? ''},$safeOp,$safeNotes',
       );
     }
 
@@ -121,7 +122,8 @@ class _HistoryPageState extends State<HistoryPage> {
           return tx.itemName.toLowerCase().contains(q) ||
               tx.itemSku.toLowerCase().contains(q) ||
               (tx.refNo?.toLowerCase().contains(q) ?? false) ||
-              (tx.notes?.toLowerCase().contains(q) ?? false);
+              (tx.notes?.toLowerCase().contains(q) ?? false) ||
+              (tx.operatorName?.toLowerCase().contains(q) ?? false);
         }).toList();
       }
 
@@ -417,7 +419,34 @@ class _HistoryPageState extends State<HistoryPage> {
                                             ),
                                           ),
                                         ],
-                                      ],
+                                        if (tx.operatorName != null &&
+                                            tx.operatorName!.isNotEmpty) ...[
+                                          const SizedBox(height: 5),
+                                          Row(
+                                            children: [
+                                              const Icon(
+                                                Icons.person_outline_rounded,
+                                                size: 13,
+                                                color: Color(0xFF64748B),
+                                              ),
+                                              const SizedBox(width: 4),
+                                              Expanded(
+                                                child: Text(
+                                                  'Dicatat oleh: ${tx.operatorName}',
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    fontSize: 11.5,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: Color(0xFF475569),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ], // <-- tutup children Column
                                     ),
                                   ),
                                   const SizedBox(width: 8),

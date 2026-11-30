@@ -15,7 +15,13 @@ const int kDefaultLeadTimeDays = 2;
 class RestockPage extends StatefulWidget {
   /// true = dipakai sebagai tab (tanpa Scaffold/AppBar sendiri).
   final bool embedded;
-  const RestockPage({super.key, this.embedded = false});
+  final bool isAdmin;
+
+  const RestockPage({
+    super.key,
+    this.embedded = false,
+    this.isAdmin = false,
+  });
 
   @override
   State<RestockPage> createState() => _RestockPageState();
@@ -190,10 +196,14 @@ class _RestockPageState extends State<RestockPage> {
                     Expanded(
                       child: _SummaryBox(
                         label: 'Total Estimasi',
-                        value: total > 0 ? formatRupiah(total) : '—',
-                        caption: total > 0
-                            ? 'Berdasarkan harga modal'
-                            : 'Harga beli belum diisi',
+                        value: !widget.isAdmin
+                            ? 'Akses Admin'
+                            : (total > 0 ? formatRupiah(total) : '—'),
+                        caption: !widget.isAdmin
+                            ? 'Khusus peran Admin'
+                            : (total > 0
+                                ? 'Berdasarkan harga modal'
+                                : 'Harga beli belum diisi'),
                         valueColor: const Color(0xFF0F172A),
                       ),
                     ),
@@ -518,7 +528,7 @@ class _RestockPageState extends State<RestockPage> {
                         color: Color(0xFF0F172A),
                       ),
                     ),
-                    if (subtotal > 0)
+                    if (widget.isAdmin && subtotal > 0)
                       Text(
                         formatRupiah(subtotal),
                         style: const TextStyle(

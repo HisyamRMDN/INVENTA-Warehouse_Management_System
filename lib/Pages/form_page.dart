@@ -11,6 +11,7 @@ import 'package:warehouse_project/widgets/wms_ui_components.dart';
 class FormPage extends StatefulWidget {
   final bool embedded;
   final VoidCallback? onSaved;
+  final bool isAdmin;
 
   /// 'ADJUSTMENT' (Stock Opname Fisik) | 'IN' | 'OUT'
   final String initialType;
@@ -18,6 +19,7 @@ class FormPage extends StatefulWidget {
   const FormPage({
     super.key,
     this.embedded = false,
+    this.isAdmin = false,
     this.onSaved,
     this.initialType = 'ADJUSTMENT',
   });
@@ -430,12 +432,9 @@ class _FormPageState extends State<FormPage> {
 
     if (_isAdjust) {
       final diff = inputVal - item.currentStock;
-      if (diff == 0) {
-        _showError(
-          'Stok fisik sama dengan stok tercatat (${item.currentStock} ${item.unit})',
-        );
-        return;
-      }
+      final defaultNote = diff == 0
+          ? 'Opname fisik: Sesuai (${item.currentStock} ${item.unit})'
+          : 'Opname fisik: ${item.currentStock} -> $inputVal ${item.unit}';
 
       setState(() => _isSubmitting = true);
       try {
@@ -450,12 +449,16 @@ class _FormPageState extends State<FormPage> {
               ? null
               : _refController.text.trim(),
           'notes': _notesController.text.trim().isEmpty
-              ? 'Opname fisik: ${item.currentStock} -> $inputVal ${item.unit}'
+              ? defaultNote
               : 'Opname: ${_notesController.text.trim()}',
         });
 
         if (!mounted) return;
-        _finishSuccess('Hasil Stock Opname disimpan ke ledger');
+        _finishSuccess(
+          diff == 0
+              ? 'Hasil Stock Opname (Sesuai) dicatat ke ledger'
+              : 'Hasil Stock Opname disimpan ke ledger',
+        );
       } on PostgrestException catch (e) {
         if (!mounted) return;
         _showError('Ditolak server: ${e.message}');
@@ -502,6 +505,7 @@ class _FormPageState extends State<FormPage> {
             ? null
             : _refController.text.trim(),
         'notes': _notesController.text.trim(),
+        'created_by': supabase.auth.currentUser?.id,
       });
 
       if (!mounted) return;
@@ -563,9 +567,8 @@ class _FormPageState extends State<FormPage> {
           '(1 ${item.packLabel} = ${item.packQty} ${item.unit})';
     }
 
-    final canSubmit = !_isSubmitting &&
-        item != null &&
-        (_isAdjust ? (diff != null && diff != 0) : qty > 0);
+    final canSubmit =
+        !_isSubmitting && item != null && (_isAdjust ? diff != null : qty > 0);
 
     final String barLabel;
     final String barValue;
@@ -991,13 +994,18 @@ class _FormPageState extends State<FormPage> {
                         if (!_isAdjust) ...[
                           TextField(
                             controller: _priceController,
+                            enabled:
+                                _transactionType == 'OUT' || widget.isAdmin,
                             keyboardType: TextInputType.number,
                             inputFormatters: [
                               FilteringTextInputFormatter.digitsOnly,
                             ],
                             onChanged: (_) => setState(() {}),
                             decoration: InputDecoration(
-                              labelText: 'Harga per $unitLabel (Rp)',
+                              labelText:
+                                  _transactionType == 'IN' && !widget.isAdmin
+                                      ? 'Harga Modal (Akses Admin)'
+                                      : 'Harga per $unitLabel (Rp)',
                               prefixIcon:
                                   const Icon(Icons.payments_outlined, size: 18),
                             ),

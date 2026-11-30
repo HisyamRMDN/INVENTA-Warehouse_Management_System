@@ -89,6 +89,7 @@ class StockTransactionModel {
   final String itemSku;
   final String itemUnit;
   final String itemPackLabel;
+  final String? operatorName;
   final String type; // 'IN', 'OUT', atau 'ADJUSTMENT'
   final int quantity; // selalu dalam pcs (ADJUSTMENT bisa negatif)
   final String inputUnit; // 'pcs' atau 'pack'
@@ -106,6 +107,7 @@ class StockTransactionModel {
     required this.itemName,
     required this.itemSku,
     required this.itemUnit,
+    this.operatorName,
     this.itemPackLabel = 'lusin',
     required this.type,
     required this.quantity,
@@ -127,6 +129,7 @@ class StockTransactionModel {
       itemName: (itemData?['name'] as String?) ?? 'Barang Dihapus',
       itemSku: (itemData?['sku'] as String?) ?? '-',
       itemUnit: (itemData?['unit'] as String?) ?? 'Pcs',
+      operatorName: (json['operator_name'] as String?)?.trim(),
       itemPackLabel: (itemData?['pack_label'] as String?) ?? 'lusin',
       type: json['type'] as String,
       quantity: (json['quantity'] as num).toInt(),

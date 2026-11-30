@@ -6,6 +6,8 @@ import 'package:warehouse_project/Pages/items_page.dart';
 import 'package:warehouse_project/Pages/login_page.dart';
 import 'package:warehouse_project/Pages/restock_page.dart';
 import 'package:warehouse_project/core/supabase_config.dart';
+import 'package:warehouse_project/core/auth_role.dart';
+import 'package:warehouse_project/widgets/staff_management_sheet.dart';
 
 class MainPage extends StatefulWidget {
   const MainPage({super.key});
@@ -20,14 +22,10 @@ class _MainPageState extends State<MainPage> {
   int _refreshTick = 0;
   String _formType = 'ADJUSTMENT'; // 'ADJUSTMENT' | 'IN' | 'OUT'
   String _itemsSearch = '';
-  String? _role;
-  String _displayName = 'Admin Gudang';
+  UserRole _userRole = UserRole.operator;
+  String _displayName = 'Staf Gudang';
 
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadRole());
-  }
+  bool get _isAdmin => _userRole.isAdmin;
 
   Future<void> _loadRole() async {
     final uid = supabase.auth.currentUser?.id;
@@ -42,21 +40,26 @@ class _MainPageState extends State<MainPage> {
           .eq('id', uid)
           .maybeSingle();
       if (!mounted) return;
-      if (row == null || row['is_active'] != true) {
-        await _forceLogout('Akun tidak aktif atau belum terdaftar');
+      if (row == null) {
+        await _forceLogout('Profil akun belum terdaftar di sistem');
+        return;
+      }
+      final session = UserProfileSession.fromRow(uid, row);
+      if (!session.isActive) {
+        await _forceLogout('Akun dinonaktifkan oleh Admin');
         return;
       }
       setState(() {
-        _role = row['role'] as String?;
-        final name = (row['full_name'] as String?)?.trim();
-        final uname = (row['username'] as String?)?.trim();
-        if (name != null && name.isNotEmpty) {
-          _displayName = name;
-        } else if (uname != null && uname.isNotEmpty) {
-          _displayName = uname;
-        }
+        _userRole = session.role;
+        _displayName = session.displayName;
       });
     } catch (_) {}
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadRole());
   }
 
   Future<void> _forceLogout(String message) async {
@@ -130,7 +133,7 @@ class _MainPageState extends State<MainPage> {
         builder: (_, __) => Padding(
           padding: const EdgeInsets.only(top: 12),
           child: CategoryPage(
-            isAdmin: _role == 'admin',
+            isAdmin: _isAdmin,
             onDataChanged: _triggerRefresh,
           ),
         ),
@@ -166,7 +169,7 @@ class _MainPageState extends State<MainPage> {
     final pages = [
       HomePage(
         key: ValueKey('home_${_selectedIndex}_$_refreshTick'),
-        isAdmin: _role == 'admin',
+        isAdmin: _isAdmin,
         onOpenForm: _openForm,
         onNavigateTab: _selectTab,
         onOpenCategories: _openCategoriesSheet,
@@ -175,7 +178,7 @@ class _MainPageState extends State<MainPage> {
       ItemsPage(
         key: ValueKey('items_${_selectedIndex}_$_refreshTick'),
         onDataChanged: _triggerRefresh,
-        isAdmin: _role == 'admin',
+        isAdmin: _isAdmin,
         initialSearch: _itemsSearch,
       ),
       FormPage(
@@ -240,12 +243,45 @@ class _MainPageState extends State<MainPage> {
                                 color: Color(0xFF0F172A),
                               ),
                             ),
-                            Text(
-                              headerSubtitles[_selectedIndex],
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                color: Color(0xFF64748B),
-                              ),
+                            const SizedBox(height: 2),
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 1.5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: _isAdmin
+                                        ? const Color(0xFFDBEAFE)
+                                        : const Color(0xFFD1FAE5),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    _userRole.label.toUpperCase(),
+                                    style: TextStyle(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.4,
+                                      color: _isAdmin
+                                          ? const Color(0xFF1D4ED8)
+                                          : const Color(0xFF047857),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    headerSubtitles[_selectedIndex],
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      color: Color(0xFF64748B),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -262,24 +298,33 @@ class _MainPageState extends State<MainPage> {
                       switch (v) {
                         case 'categories':
                           _openCategoriesSheet();
+                        case 'staff':
+                          StaffManagementSheet.show(context);
                         case 'refresh':
                           _triggerRefresh();
                         case 'logout':
                           _confirmLogout();
                       }
                     },
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(
-                        value: 'categories',
-                        child: _MenuRow(
-                            Icons.grid_view_rounded, 'Kategori Barang'),
-                      ),
-                      PopupMenuItem(
+                    itemBuilder: (_) => [
+                      if (_isAdmin) ...[
+                        const PopupMenuItem(
+                          value: 'categories',
+                          child: _MenuRow(
+                              Icons.grid_view_rounded, 'Kategori Barang'),
+                        ),
+                        const PopupMenuItem(
+                          value: 'staff',
+                          child: _MenuRow(
+                              Icons.manage_accounts_outlined, 'Kelola Staf'),
+                        ),
+                      ],
+                      const PopupMenuItem(
                         value: 'refresh',
                         child: _MenuRow(Icons.refresh_rounded, 'Muat Ulang'),
                       ),
-                      PopupMenuDivider(),
-                      PopupMenuItem(
+                      const PopupMenuDivider(),
+                      const PopupMenuItem(
                         value: 'logout',
                         child: _MenuRow(
                           Icons.logout_rounded,
