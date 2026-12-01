@@ -244,10 +244,10 @@ class _MainPageState extends State<MainPage> {
       'Restock & Cetak Label',
     ];
     final headerSubtitles = [
-      'Arasy39 WMS • Gudang Utama',
-      'Arasy39 WMS • Katalog SKU Aktif',
-      'Arasy39 WMS • Pencatatan Stok',
-      'Arasy39 WMS • Kalkulasi Otomatis',
+      'Inventa • Gudang Utama',
+      'Inventa • Katalog SKU Aktif',
+      'Inventa • Pencatatan Stok',
+      'Inventa • Kalkulasi Otomatis',
     ];
 
     final pages = [

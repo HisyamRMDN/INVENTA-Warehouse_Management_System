@@ -263,36 +263,17 @@ class _LoginPageState extends State<LoginPage> {
       key: const ValueKey('onboarding_view'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Badge ARASY39 WMS
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            color: const Color(0xFFEFF6FF),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.warehouse_outlined,
-                size: 14,
-                color: Color(0xFF1D4ED8),
-              ),
-              SizedBox(width: 6),
-              Text(
-                'ARASY39 WMS',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.5,
-                  color: Color(0xFF1D4ED8),
-                ),
-              ),
-            ],
+        Center(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: Image.asset(
+              'assets/images/inventa.png',
+              width: 140,
+              height: 140,
+              fit: BoxFit.contain,
+            ),
           ),
         ),
-        const SizedBox(height: 16),
-
         // Headline dengan aksen biru pada kata "Scan,"
         RichText(
           text: const TextSpan(

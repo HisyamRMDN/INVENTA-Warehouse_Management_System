@@ -10,7 +10,7 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(home: LoginPage()),
       );
-      expect(find.text('ARASY39 WMS'), findsAtLeastNWidgets(1));
+      expect(find.byKey(const ValueKey('onboarding_view')), findsOneWidget);
       final nextBtn = find.widgetWithText(ElevatedButton, 'Lanjut ke Masuk');
       await tester.ensureVisible(nextBtn);
       await tester.tap(nextBtn);

@@ -1,6 +1,6 @@
 {
-    "name": "my_money",
-    "short_name": "my_money",
+    "name": "Inventa",
+    "short_name": "Inventa",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
