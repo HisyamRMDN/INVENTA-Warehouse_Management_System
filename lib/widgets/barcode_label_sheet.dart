@@ -241,7 +241,7 @@ class _BarcodeLabelSheetState extends State<BarcodeLabelSheet> {
               child: Column(
                 children: [
                   DropdownButtonFormField<LabelPaperPreset>(
-                    value: _preset,
+                    initialValue: _preset,
                     decoration: const InputDecoration(
                       labelText: 'Ukuran Kertas / Stiker Termal',
                       isDense: true,

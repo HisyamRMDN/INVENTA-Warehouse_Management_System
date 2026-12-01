@@ -387,7 +387,7 @@ class _CsvImportDialogState extends State<CsvImportDialog> {
                 controller: _csvCtrl,
                 maxLines: 6,
                 enabled: !_isImporting,
-                style: TextStyle(
+                style: const TextStyle(
                   fontFamily: kIsWeb ? 'monospace' : null,
                   fontSize: 12,
                 ),

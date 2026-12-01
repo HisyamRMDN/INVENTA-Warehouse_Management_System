@@ -35,7 +35,7 @@ void main() {
       const physicalCount = 34;
       const diff = physicalCount - systemStock;
 
-      final defaultNote = diff == 0
+      const defaultNote = diff == 0
           ? 'Opname fisik: Sesuai ($systemStock pcs)'
           : 'Opname fisik: $systemStock -> $physicalCount pcs';
 
