@@ -2,6 +2,8 @@
 
 Aplikasi manajemen gudang berbasis **Flutter** dan **Supabase** untuk pencatatan stok, stock opname, mutasi barang masuk/keluar, restock, serta riwayat transaksi dengan dukungan antrean offline.
 
+![Mockup Inventa](assets/images/mock_up.png)
+
 ---
 
 ## Fitur Utama
