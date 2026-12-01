@@ -278,6 +278,7 @@ class _MainPageState extends State<MainPage> {
       RestockPage(
         key: ValueKey('restock_${_selectedIndex}_$_refreshTick'),
         embedded: true,
+        isAdmin: _isAdmin,
       ),
     ];
 
