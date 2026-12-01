@@ -94,6 +94,7 @@ class _FormPageState extends State<FormPage> {
   void initState() {
     super.initState();
     _refreshOfflineCount();
+    _loadBatchQueue();
     _transactionType = widget.initialType;
     if (_transactionType == 'IN' || _transactionType == 'OUT') {
       _lastMutasiType = _transactionType;
@@ -230,9 +231,19 @@ class _FormPageState extends State<FormPage> {
     });
   }
 
+  int _availableStockForOut(ItemModel item) {
+    final reservedOut = _batchQueue
+        .where((tx) => tx.itemId == item.id && tx.type == 'OUT')
+        .fold<int>(0, (sum, tx) => sum + tx.quantity);
+    return (item.currentStock - reservedOut).clamp(0, item.currentStock);
+  }
+
   void _stepQty(int delta) {
     final current = int.tryParse(_qtyController.text.trim()) ?? 0;
-    final next = (current + delta).clamp(0, 999999);
+    final maxVal = (_transactionType == 'OUT' && _selectedItem != null)
+        ? (_availableStockForOut(_selectedItem!) ~/ _packQty)
+        : 999999;
+    final next = (current + delta).clamp(0, maxVal);
     setState(() => _qtyController.text = next.toString());
   }
 
@@ -421,6 +432,15 @@ class _FormPageState extends State<FormPage> {
     }
   }
 
+  Future<void> _loadBatchQueue() async {
+    final saved = await OfflineQueueService.getBatch();
+    if (mounted && saved.isNotEmpty) {
+      setState(() => _batchQueue
+        ..clear()
+        ..addAll(saved));
+    }
+  }
+
   Future<void> _refreshOfflineCount() async {
     final cnt = await OfflineQueueService.count();
     if (mounted) setState(() => _pendingOfflineCount = cnt);
@@ -443,6 +463,7 @@ class _FormPageState extends State<FormPage> {
           'created_by': supabase.auth.currentUser?.id,
         });
       });
+      await OfflineQueueService.saveBatch(_batchQueue);
       await _refreshOfflineCount();
       if (!mounted) return;
       if (synced > 0) {
@@ -475,6 +496,16 @@ class _FormPageState extends State<FormPage> {
         ? opnameDiff(item.currentStock, inputVal)
         : inputVal * _packQty;
 
+    if (_transactionType == 'OUT') {
+      final available = _availableStockForOut(item);
+      if (qtyPcs > available) {
+        _showError(
+          'Stok tidak mencukupi! Sisa stok tersedia ${item.name}: $available ${item.unit}',
+        );
+        return;
+      }
+    }
+
     setState(() {
       _batchQueue.add(
         PendingStockTx(
@@ -498,6 +529,7 @@ class _FormPageState extends State<FormPage> {
       );
       _qtyController.clear();
     });
+    OfflineQueueService.saveBatch(_batchQueue);
   }
 
   Future<void> _submitBatch() async {
@@ -525,6 +557,7 @@ class _FormPageState extends State<FormPage> {
           _batchQueue.removeWhere((e) => e.id == tx.id);
         }
       }
+      await OfflineQueueService.saveBatch(_batchQueue);
       await _refreshOfflineCount();
       if (!mounted) return;
       _finishSuccess(
@@ -618,11 +651,14 @@ class _FormPageState extends State<FormPage> {
 
     final qtyPcs = inputVal * _packQty;
 
-    if (_transactionType == 'OUT' && qtyPcs > item.currentStock) {
-      _showError(
-        'Stok tidak mencukupi! Sisa stok ${item.name}: ${item.currentStock} ${item.unit}',
-      );
-      return;
+    if (_transactionType == 'OUT') {
+      final available = _availableStockForOut(item);
+      if (qtyPcs > available) {
+        _showError(
+          'Stok tidak mencukupi! Sisa stok tersedia ${item.name}: $available ${item.unit}',
+        );
+        return;
+      }
     }
 
     final enteredPrice = int.tryParse(_priceController.text.trim());
@@ -869,36 +905,109 @@ class _FormPageState extends State<FormPage> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 8),
-                          ..._batchQueue.map(
-                            (tx) => Padding(
-                              padding: const EdgeInsets.only(bottom: 4),
+                          const SizedBox(height: 10),
+                          ..._batchQueue.map((tx) {
+                            final isOpname = tx.type == 'ADJUSTMENT';
+                            final isInbound = tx.type == 'IN' ||
+                                (isOpname && tx.quantity > 0);
+                            final Color pillBg = isOpname
+                                ? AppTokens.primaryBg
+                                : isInbound
+                                    ? AppTokens.positiveBg
+                                    : AppTokens.warningBg;
+                            final Color pillFg = isOpname
+                                ? AppTokens.primary
+                                : isInbound
+                                    ? AppTokens.positive
+                                    : AppTokens.warning;
+                            final String typeLabel = isOpname
+                                ? 'Opname'
+                                : (tx.type == 'IN' ? 'Masuk' : 'Keluar');
+                            final String qtyLabel = isOpname
+                                ? (tx.quantity == 0
+                                    ? 'Sesuai'
+                                    : '${tx.quantity > 0 ? '+' : ''}${tx.quantity} pcs')
+                                : '${tx.type == 'IN' ? '+' : '-'}${tx.quantity.abs()} pcs';
+
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 6),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTokens.surfaceMuted,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: AppTokens.borderSubtle,
+                                ),
+                              ),
                               child: Row(
                                 children: [
-                                  Expanded(
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 7,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: pillBg,
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
                                     child: Text(
-                                      '${tx.itemName} (${tx.type}: ${tx.quantity} pcs)',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: AppTokens.cardSecondary,
+                                      typeLabel,
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: pillFg,
+                                      ),
                                     ),
                                   ),
-                                  IconButton(
-                                    icon: const Icon(
-                                      Icons.close_rounded,
-                                      size: 16,
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      tx.itemName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppTokens.textPrimary,
+                                      ),
                                     ),
-                                    padding: EdgeInsets.zero,
-                                    constraints: const BoxConstraints(),
-                                    onPressed: () => setState(() {
-                                      _batchQueue
-                                          .removeWhere((e) => e.id == tx.id);
-                                    }),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    qtyLabel,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: pillFg,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  InkWell(
+                                    borderRadius: BorderRadius.circular(6),
+                                    onTap: () {
+                                      setState(() {
+                                        _batchQueue
+                                            .removeWhere((e) => e.id == tx.id);
+                                      });
+                                      OfflineQueueService.saveBatch(
+                                          _batchQueue);
+                                    },
+                                    child: const Padding(
+                                      padding: EdgeInsets.all(4),
+                                      child: Icon(
+                                        Icons.close_rounded,
+                                        size: 16,
+                                        color: AppTokens.textMuted,
+                                      ),
+                                    ),
                                   ),
                                 ],
                               ),
-                            ),
-                          ),
+                            );
+                          }),
                         ],
                       ),
                     ),

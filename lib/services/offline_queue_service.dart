@@ -67,6 +67,27 @@ class PendingStockTx {
 class OfflineQueueService {
   OfflineQueueService._();
   static const String _storageKey = 'wms_offline_tx_queue_v1';
+  static const String _batchStorageKey = 'wms_batch_tx_queue_v1';
+
+  static Future<List<PendingStockTx>> getBatch() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getStringList(_batchStorageKey) ?? const [];
+    return raw
+        .map((e) =>
+            PendingStockTx.fromJson(jsonDecode(e) as Map<String, dynamic>))
+        .toList();
+  }
+
+  static Future<void> saveBatch(List<PendingStockTx> items) async {
+    final prefs = await SharedPreferences.getInstance();
+    final encoded = items.map((e) => jsonEncode(e.toJson())).toList();
+    await prefs.setStringList(_batchStorageKey, encoded);
+  }
+
+  static Future<void> clearBatch() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_batchStorageKey);
+  }
 
   static Future<List<PendingStockTx>> getAll() async {
     final prefs = await SharedPreferences.getInstance();
