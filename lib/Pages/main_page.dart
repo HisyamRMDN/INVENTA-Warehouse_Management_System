@@ -282,180 +282,185 @@ class _MainPageState extends State<MainPage> {
       ),
     ];
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF4F6FA),
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 12, 14, 8),
-              child: Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF1D4ED8),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    alignment: Alignment.center,
-                    child: const Text(
-                      'A39',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 12.5,
+    return Container(
+      color: const Color(0xFFE2E8F0),
+      alignment: Alignment.center,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: Scaffold(
+          backgroundColor: const Color(0xFFF4F6FA),
+          body: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 12, 14, 8),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1D4ED8),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          Icons.inventory_2_rounded,
+                          color: Colors.white,
+                          size: 20,
+                        ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 220),
-                      child: Align(
-                        key: ValueKey(_selectedIndex),
-                        alignment: Alignment.centerLeft,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              headerTitles[_selectedIndex],
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 16.5,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF0F172A),
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Row(
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 220),
+                          child: Align(
+                            key: ValueKey(_selectedIndex),
+                            alignment: Alignment.centerLeft,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 1.5,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: _isAdmin
-                                        ? const Color(0xFFDBEAFE)
-                                        : const Color(0xFFD1FAE5),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Text(
-                                    _userRole.label.toUpperCase(),
-                                    style: TextStyle(
-                                      fontSize: 9.5,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 0.4,
-                                      color: _isAdmin
-                                          ? const Color(0xFF1D4ED8)
-                                          : const Color(0xFF047857),
-                                    ),
+                                Text(
+                                  headerTitles[_selectedIndex],
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 16.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF0F172A),
                                   ),
                                 ),
-                                const SizedBox(width: 6),
-                                Flexible(
-                                  child: Text(
-                                    headerSubtitles[_selectedIndex],
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 11.5,
-                                      color: Color(0xFF64748B),
+                                const SizedBox(height: 2),
+                                Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 7,
+                                        vertical: 1.5,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: _isAdmin
+                                            ? const Color(0xFFDBEAFE)
+                                            : const Color(0xFFD1FAE5),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        _userRole.label.toUpperCase(),
+                                        style: TextStyle(
+                                          fontSize: 9.5,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 0.4,
+                                          color: _isAdmin
+                                              ? const Color(0xFF1D4ED8)
+                                              : const Color(0xFF047857),
+                                        ),
+                                      ),
                                     ),
-                                  ),
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(
+                                        headerSubtitles[_selectedIndex],
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 11.5,
+                                          color: Color(0xFF64748B),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
+                          ),
+                        ),
+                      ),
+                      PopupMenuButton<String>(
+                        tooltip: 'Menu',
+                        offset: const Offset(0, 46),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        onSelected: (v) {
+                          switch (v) {
+                            case 'categories':
+                              _openCategoriesSheet();
+                            case 'staff':
+                              StaffManagementSheet.show(context);
+                            case 'refresh':
+                              _triggerRefresh();
+                            case 'logout':
+                              _confirmLogout();
+                          }
+                        },
+                        itemBuilder: (_) => [
+                          if (_isAdmin) ...[
+                            const PopupMenuItem(
+                              value: 'categories',
+                              child: _MenuRow(
+                                  Icons.grid_view_rounded, 'Kategori Barang'),
+                            ),
+                            const PopupMenuItem(
+                              value: 'staff',
+                              child: _MenuRow(Icons.manage_accounts_outlined,
+                                  'Kelola Staf'),
+                            ),
                           ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  PopupMenuButton<String>(
-                    tooltip: 'Menu',
-                    offset: const Offset(0, 46),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    onSelected: (v) {
-                      switch (v) {
-                        case 'categories':
-                          _openCategoriesSheet();
-                        case 'staff':
-                          StaffManagementSheet.show(context);
-                        case 'refresh':
-                          _triggerRefresh();
-                        case 'logout':
-                          _confirmLogout();
-                      }
-                    },
-                    itemBuilder: (_) => [
-                      if (_isAdmin) ...[
-                        const PopupMenuItem(
-                          value: 'categories',
-                          child: _MenuRow(
-                              Icons.grid_view_rounded, 'Kategori Barang'),
-                        ),
-                        const PopupMenuItem(
-                          value: 'staff',
-                          child: _MenuRow(
-                              Icons.manage_accounts_outlined, 'Kelola Staf'),
-                        ),
-                      ],
-                      const PopupMenuItem(
-                        value: 'refresh',
-                        child: _MenuRow(Icons.refresh_rounded, 'Muat Ulang'),
-                      ),
-                      const PopupMenuDivider(),
-                      const PopupMenuItem(
-                        value: 'logout',
-                        child: _MenuRow(
-                          Icons.logout_rounded,
-                          'Keluar',
-                          color: Color(0xFFDC2626),
+                          const PopupMenuItem(
+                            value: 'refresh',
+                            child:
+                                _MenuRow(Icons.refresh_rounded, 'Muat Ulang'),
+                          ),
+                          const PopupMenuDivider(),
+                          const PopupMenuItem(
+                            value: 'logout',
+                            child: _MenuRow(
+                              Icons.logout_rounded,
+                              'Keluar',
+                              color: Color(0xFFDC2626),
+                            ),
+                          ),
+                        ],
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          child: const Icon(Icons.more_horiz_rounded,
+                              size: 20, color: Color(0xFF475569)),
                         ),
                       ),
                     ],
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                      ),
-                      child: const Icon(Icons.more_horiz_rounded,
-                          size: 20, color: Color(0xFF475569)),
-                    ),
                   ),
-                ],
-              ),
+                ),
+                Expanded(
+                  child: PageTransitionSwitcher(
+                    duration: const Duration(milliseconds: 280),
+                    transitionBuilder:
+                        (child, primaryAnimation, secondaryAnimation) {
+                      return FadeThroughTransition(
+                        animation: primaryAnimation,
+                        secondaryAnimation: secondaryAnimation,
+                        fillColor: Colors.transparent,
+                        child: child,
+                      );
+                    },
+                    child: pages[_selectedIndex],
+                  ),
+                ),
+              ],
             ),
-            Expanded(
-              child: PageTransitionSwitcher(
-                duration: const Duration(milliseconds: 280),
-                transitionBuilder:
-                    (child, primaryAnimation, secondaryAnimation) {
-                  return FadeThroughTransition(
-                    animation: primaryAnimation,
-                    secondaryAnimation: secondaryAnimation,
-                    fillColor: Colors.transparent,
-                    child: child,
-                  );
-                },
-                child: pages[_selectedIndex],
-              ),
-            ),
-          ],
+          ),
+          bottomNavigationBar: FloatingDock(
+            selectedIndex: _selectedIndex,
+            onTabSelected: _selectTab,
+            onQuickAdd: _openQuickActionSheet,
+          ),
         ),
-      ),
-      bottomNavigationBar: FloatingDock(
-        selectedIndex: _selectedIndex,
-        onTabSelected: _selectTab,
-        onQuickAdd: _openQuickActionSheet,
       ),
     );
   }
