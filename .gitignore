@@ -43,3 +43,6 @@ app.*.map.json
 /android/app/release
 # Widget Preview related
 .widget_preview/
+
+.vercel/
+flutter/
